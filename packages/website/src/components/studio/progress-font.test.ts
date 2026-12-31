@@ -95,7 +95,7 @@ describe('studioProgressFonts', () => {
   } as unknown as TegakiBundle;
 
   test('makes a file per font file, each character in the first that maps it', () => {
-    const files = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-3dc76002.ttf'), bytes('amiri/amiri-7df37680.ttf')]);
+    const files = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-29340492.ttf'), bytes('amiri/amiri-7df37680.ttf')]);
     expect(files.map((f) => [f.subset, f.unicodeRange])).toEqual([
       [0, undefined],
       [1, 'U+0600-06FF'],
@@ -108,14 +108,14 @@ describe('studioProgressFonts', () => {
   });
 
   test('an unreadable subset leaves its characters to the primary file, unshaped', () => {
-    const files = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-3dc76002.ttf'), undefined]);
+    const files = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-29340492.ttf'), undefined]);
     expect(files.map((f) => [f.subset, f.font.chars])).toEqual([[0, ['a', 'ب']]]);
   });
 
   test('downloads one font as a .ttf, several as a .zip', () => {
-    const one = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-3dc76002.ttf'), undefined]);
+    const one = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-29340492.ttf'), undefined]);
     expect(progressFontDownload(split, one).name).toBe('split-progress.ttf');
-    const two = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-3dc76002.ttf'), bytes('amiri/amiri-7df37680.ttf')]);
+    const two = studioProgressFonts(split, null, undefined, [bytes('caveat/caveat-29340492.ttf'), bytes('amiri/amiri-7df37680.ttf')]);
     expect(progressFontDownload(split, two).name).toBe('split-progress.zip');
   });
 });

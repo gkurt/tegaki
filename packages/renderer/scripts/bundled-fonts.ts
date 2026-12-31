@@ -1,7 +1,5 @@
 // The fonts shipped under `tegaki/fonts/*`: what `generate-fonts.ts` builds
-// and `scoreboard.ts` scores (all but the stroke fonts). The Latin fonts use the generator's default
-// ASCII set; the non-Latin fonts pass an explicit `chars` (see the generator's
-// `charsets.ts` for what's included).
+// and `scoreboard.ts` scores (all but the stroke fonts).
 
 import {
   ARABIC_CHARS,
@@ -10,6 +8,7 @@ import {
   HEBREW_CHARS,
   JAPANESE_CHARS,
   KOREAN_CHARS,
+  LATIN_EXTENDED_CHARS,
   SIMPLIFIED_CHINESE_CHARS,
 } from 'tegaki-generator';
 
@@ -42,10 +41,10 @@ const svgFont = (path: string) =>
   `https://gitlab.com/api/v4/projects/oskay%2Fsvg-fonts/repository/files/${encodeURIComponent(`fonts/${path}`)}/raw?ref=8c71f2d9e1a5292047bb88e5595a766241b82cc6`;
 
 export const FONTS: FontSpec[] = [
-  { family: 'Caveat', dir: 'caveat' },
-  { family: 'Italianno', dir: 'italianno' },
-  { family: 'Tangerine', dir: 'tangerine' },
-  { family: 'Parisienne', dir: 'parisienne' },
+  { family: 'Caveat', dir: 'caveat', chars: LATIN_EXTENDED_CHARS },
+  { family: 'Italianno', dir: 'italianno', chars: LATIN_EXTENDED_CHARS },
+  { family: 'Tangerine', dir: 'tangerine', chars: LATIN_EXTENDED_CHARS },
+  { family: 'Parisienne', dir: 'parisienne', chars: LATIN_EXTENDED_CHARS },
   { family: 'Suez One', dir: 'suez-one', chars: HEBREW_CHARS },
   { family: 'Klee One', dir: 'klee-one', chars: JAPANESE_CHARS },
   { family: 'Amiri', dir: 'amiri', chars: ARABIC_CHARS },

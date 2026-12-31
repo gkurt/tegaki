@@ -152,7 +152,7 @@ describe('buildProgressFont with its source font', () => {
   };
 
   test('copies the layout tables and keeps the source glyph ids', () => {
-    const { source, font } = bundled('caveat', 'caveat-3dc76002.ttf');
+    const { source, font } = bundled('caveat', 'caveat-29340492.ttf');
     expect(font.layout).toEqual(['GDEF', 'GPOS', 'GSUB']);
     const src = new Font(new Face(new Blob(source), 0));
     const out = new Font(new Face(new Blob(font.buffer), 0));
@@ -161,7 +161,7 @@ describe('buildProgressFont with its source font', () => {
   });
 
   test('shapes Latin like the source: contextual alternates, ligatures, kerning', async () => {
-    const { source, font } = bundled('caveat', 'caveat-3dc76002.ttf');
+    const { source, font } = bundled('caveat', 'caveat-29340492.ttf');
     const text = 'Hello difficult daddy, aaa affine';
     const shaped = await shapes(font.buffer, text);
     expect(shaped).toEqual(await shapes(source, text));
@@ -177,7 +177,7 @@ describe('buildProgressFont with its source font', () => {
   });
 
   test('every glyph the source shapes a text into has ink', async () => {
-    const { font } = bundled('caveat', 'caveat-3dc76002.ttf');
+    const { font } = bundled('caveat', 'caveat-29340492.ttf');
     const out = new Font(new Face(new Blob(font.buffer), 0));
     for (const g of await shapes(font.buffer, 'Hello difficult daddy')) {
       if (g.g !== out.nominalGlyph(32)) expect(inkAt(out, g.g, 100)).toBeGreaterThan(0);
@@ -211,7 +211,7 @@ describe('buildProgressFont with its source font', () => {
   });
 
   test('leaves unmapped the source characters it has no strokes for, and adds ones the source lacks', () => {
-    const { source } = bundled('caveat', 'caveat-3dc76002.ttf');
+    const { source } = bundled('caveat', 'caveat-29340492.ttf');
     const snowman: TegakiGlyphData = { w: 500, t: 0.5, s: [{ p: [[250, -250, 80]], d: 0, a: 0.5 }] };
     const { buffer, chars, layout } = buildProgressFont({
       family: 'Few',

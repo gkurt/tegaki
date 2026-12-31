@@ -6,6 +6,7 @@ export {
   HEBREW_CHARS,
   JAPANESE_CHARS,
   KOREAN_CHARS,
+  LATIN_EXTENDED_CHARS,
   SIMPLIFIED_CHINESE_CHARS,
 } from './charsets.ts';
 export {
