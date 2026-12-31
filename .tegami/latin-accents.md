@@ -1,6 +1,6 @@
 ---
 packages:
-  tegaki: patch
+  tegaki: minor
 ---
 
 ## Animate accented letters and punctuation in the bundled Latin fonts
