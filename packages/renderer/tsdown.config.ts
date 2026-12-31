@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MagicString from 'magic-string';
 import { defineConfig } from 'tsdown';
+import { inlineGlyphData } from './scripts/inline-glyph-data.ts';
 
 const configDir = dirname(fileURLToPath(import.meta.url));
 const harfbuzzDist = dirname(createRequire(import.meta.url).resolve('harfbuzzjs'));
@@ -65,16 +66,7 @@ function fontBundlePlugin() {
         (_match: string, name: string, path: string) => `const ${name} = new URL('${path}', import.meta.url).href;`,
       );
 
-      // Transform: import glyphData from './X.json' with { type: 'json' }
-      // → inline the JSON content
-      result = result.replace(
-        /import\s+(\w+)\s+from\s+['"](\.\/[^'"]+\.json)['"]\s+with\s+\{[^}]*\}\s*;/g,
-        (_match: string, name: string, jsonPath: string) => {
-          const fullPath = resolve(dirname(id), jsonPath);
-          const json = readFileSync(fullPath, 'utf-8');
-          return `const ${name} = ${json.trim()};`;
-        },
-      );
+      result = inlineGlyphData(result, (path) => readFileSync(resolve(dirname(id), path), 'utf-8'));
 
       if (result !== code) {
         return { code: result };
