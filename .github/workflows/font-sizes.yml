@@ -1,0 +1,80 @@
+name: Font sizes
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/renderer/**'
+      - 'packages/generator/**'
+      - 'scripts/font-sizes*'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/font-sizes.yml'
+
+concurrency:
+  group: font-sizes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sizes:
+    name: Compare font downloads
+    outputs:
+      report: ${{ steps.compare.outputs.report }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: pr
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+      - name: Build base and proposed merge with their own lockfiles
+        run: |
+          for tree in base pr; do
+            (cd "$tree" && bun i --frozen-lockfile && bun --filter tegaki build)
+          done
+      - name: Compare Brotli and gzip sizes
+        id: compare
+        run: |
+          node pr/scripts/font-sizes.mts base/packages/renderer/dist pr/packages/renderer/dist > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          delimiter=$(uuidgen)
+          {
+            echo "report<<$delimiter"
+            cat report.md
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  # Only this job can write. It never checks out the PR or executes the report.
+  comment:
+    needs: sizes
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          REPORT: ${{ needs.sizes.outputs.report }}
+        with:
+          script: |
+            const marker = '<!-- tegaki-font-sizes -->'
+            const issue = { ...context.repo, issue_number: context.issue.number }
+            const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 })
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(marker))
+            const body = marker + '\n' + process.env.REPORT
+            if (!previous) {
+              await github.rest.issues.createComment({ ...issue, body })
+            } else if (previous.body !== body) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: previous.id, body })
+            }
