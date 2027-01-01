@@ -1,3 +1,17 @@
+## tegaki@1.2.1
+
+### Smaller bundled fonts
+
+Eleven bundled fonts now download fewer bytes under Brotli and gzip. They restore the same glyphs, stroke order, coordinates and timing on import. Existing imports and font files are unchanged.
+
+### Reduce the download size of bundled fonts
+
+The bundled fonts store differences between successive stroke points and nib stamps as integers. Each font restores the original coordinates on import. Existing imports and glyph data keep the same API.
+
+### Smaller fallback font downloads
+
+The ten bundled Google Fonts now use WOFF2 for their full fallback fonts. The primary fonts and glyph data are unchanged. If you link directly to a full `.ttf` file, use the bundle’s `fullFontUrl` instead. Custom asset rules should include `.woff2`.
+
 ## tegaki@1.2.0
 
 ### Animate accented letters and punctuation in the bundled Latin fonts
