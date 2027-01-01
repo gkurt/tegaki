@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { pathToFileURL } from 'node:url';
+import amiriBundle from '../../fonts/amiri/bundle.ts';
+import caveatBundle from '../../fonts/caveat/bundle.ts';
+import suezBundle from '../../fonts/suez-one/bundle.ts';
 import type { ShapedGlyph, ShapeOptions } from '../lib/shaper.ts';
 import type { TegakiBundle } from '../types.ts';
 import harfbuzzShaper, { isShapingWhitespace, lineReshapeSpans, toHbFeatureString } from './index.ts';
@@ -100,7 +104,7 @@ describe('lineReshapeSpans', () => {
 });
 
 describe('shaping across spaces', () => {
-  const caveatUrl = new URL('../../fonts/caveat/caveat.ttf', import.meta.url).href;
+  const caveatUrl = pathToFileURL(caveatBundle.fontUrl).href;
   const caveat = () => harfbuzzShaper({ fontUrl: caveatUrl, features: ['calt', 'liga'], glyphDataById: {} } as unknown as TegakiBundle)!;
   const glyphsOf = (shaped: ShapedGlyph[], at: number, length: number) =>
     shaped.filter((g) => g.cl >= at && g.cl < at + length).map((g) => g.g);
@@ -142,7 +146,7 @@ describe('shaping across spaces', () => {
 });
 
 describe('letter-spaced shaping', () => {
-  const caveatUrl = new URL('../../fonts/caveat/caveat.ttf', import.meta.url).href;
+  const caveatUrl = pathToFileURL(caveatBundle.fontUrl).href;
   const caveat = () => harfbuzzShaper({ fontUrl: caveatUrl, features: ['calt', 'liga'], glyphDataById: {} } as unknown as TegakiBundle)!;
   const ids = (glyphs: { g: string }[]) => glyphs.map((g) => g.g);
 
@@ -164,7 +168,7 @@ describe('letter-spaced shaping', () => {
 describe('mixed-direction words', () => {
   // Suez One carries Hebrew and Latin in one file, so a subset switch can't
   // separate them — the direction switch has to.
-  const suezUrl = new URL('../../fonts/suez-one/suez-one.ttf', import.meta.url).href;
+  const suezUrl = pathToFileURL(suezBundle.fontUrl).href;
   const suez = () => harfbuzzShaper({ fontUrl: suezUrl, features: [], glyphDataById: {} } as unknown as TegakiBundle)!;
 
   test('"שלוםab" shapes as two runs: the Hebrew right to left, the Latin left to right', async () => {
@@ -181,7 +185,7 @@ describe('mixed-direction words', () => {
 });
 
 describe('bracket mirroring', () => {
-  const suezUrl = new URL('../../fonts/suez-one/suez-one.ttf', import.meta.url).href;
+  const suezUrl = pathToFileURL(suezBundle.fontUrl).href;
   const suez = () => harfbuzzShaper({ fontUrl: suezUrl, features: [], glyphDataById: {} } as unknown as TegakiBundle)!;
   const glyphOf = (shaped: ShapedGlyph[], cl: number) => shaped.find((g) => g.cl === cl)?.g;
 
@@ -203,7 +207,7 @@ describe('bracket mirroring', () => {
 describe('script of shared punctuation', () => {
   // Amiri's default brackets are its wide Arabic ones; the narrow Latin ones
   // are swapped in only for Latin text, as browsers itemize it.
-  const amiriUrl = new URL('../../fonts/amiri/amiri.ttf', import.meta.url).href;
+  const amiriUrl = pathToFileURL(amiriBundle.fontUrl).href;
   const amiri = () => harfbuzzShaper({ fontUrl: amiriUrl, features: [], glyphDataById: {} } as unknown as TegakiBundle)!;
   const glyphsOf = (shaped: ShapedGlyph[], text: string, word: string) => {
     const at = text.indexOf(word);

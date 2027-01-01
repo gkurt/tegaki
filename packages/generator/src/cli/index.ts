@@ -129,6 +129,10 @@ export const tegakiProgram = createPadrone('tegaki')
       .arguments(
         generateArgsSchema.extend({
           referenceFile: referenceFileArg,
+          woff2Fallback: z
+            .boolean()
+            .default(false)
+            .describe('Compress the full fallback font as WOFF2, keeping shaping subsets in their original format'),
           strokeFont: z
             .string()
             .optional()
@@ -148,6 +152,7 @@ export const tegakiProgram = createPadrone('tegaki')
           family: familyArg,
           fontFile,
           fullFont,
+          woff2Fallback,
           output,
           force,
           debug,
@@ -237,6 +242,13 @@ export const tegakiProgram = createPadrone('tegaki')
             const fullPaths = await downloadFont(family, { force, weight: source.weight });
             fullFontBuffer = await Bun.file(fullPaths[0]!).arrayBuffer();
             fullFontFileName = bundleFontFileName(fullPaths[0]!, source.weight);
+          }
+
+          // Only the browser and SVG consume the fallback. HarfBuzz needs the raw subsets.
+          if (woff2Fallback && fullFontBuffer && fullFontFileName) {
+            const { compress } = await import('wawoff2');
+            fullFontBuffer = new Uint8Array(await compress(new Uint8Array(fullFontBuffer))).buffer;
+            fullFontFileName = fullFontFileName.replace(/\.(?:ttf|otf)$/i, '.woff2');
           }
 
           // Resolve the final char set once, from the first weight. When true,

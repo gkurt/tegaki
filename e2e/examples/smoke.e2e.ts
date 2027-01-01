@@ -137,3 +137,39 @@ test("svelte example follows a style change after mount, keeping the engine's ro
   await page.locator('#resize').click();
   await expect.poll(async () => (await state()).fontSize).toBe('48px');
 });
+
+test('Caveat loads its WOFF2 fallback on demand and embeds it in standalone SVG', async ({ page }) => {
+  const downloads: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('.woff2')) downloads.push(request.url());
+  });
+  const vanilla = EXAMPLES.find((example) => example.name === 'vanilla')!;
+  await page.goto(`http://127.0.0.1:${vanilla.port}/`);
+  const wc = page.locator('#wc');
+  await expect.poll(() => page.evaluate(sampleInk, '#wc')).toMatchObject({ canvases: 1, unreadable: null });
+  const initial = await wc.evaluate(async (el) => {
+    const engine = (el as import('tegaki/wc').TegakiElement).engine!;
+    return (await engine.exportSVG({ animated: false })).includes('data:font/woff2');
+  });
+  expect(initial).toBe(false);
+  expect(downloads).toEqual([]);
+
+  // ƒ is in the full Caveat face but outside the Latin Extended preset.
+  await wc.evaluate((el) => el.setAttribute('text', 'aƒ'));
+  await page.waitForFunction(() => Array.from(document.fonts).some((face) => face.family === 'Caveat' && face.status === 'loaded'));
+  expect(downloads.length).toBeGreaterThan(0);
+  const embedded = await wc.evaluate(async (el) => {
+    const engine = (el as import('tegaki/wc').TegakiElement).engine!;
+    const svg = await engine.exportSVG({ animated: false });
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const css = doc.querySelector('style')?.textContent ?? '';
+    const src = css.match(/data:font\/woff2;base64,[\w+/=]+/)?.[0];
+    const face = await new FontFace('ExportedFallback', `url(${src})`).load();
+    return {
+      text: doc.querySelector('text')?.textContent,
+      primary: css.includes('data:font/ttf;base64,'),
+      fallback: face.status,
+    };
+  });
+  expect(embedded).toEqual({ text: 'ƒ', primary: true, fallback: 'loaded' });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import * as opentype from 'opentype.js';
+import { fullFontBytes } from '../../tests/full-font.ts';
 import { subsetFont } from '../font/subset.ts';
 import { DEFAULT_GEOMETRY_OPTIONS } from '../geometry/types.ts';
 import {
@@ -13,10 +13,10 @@ import {
   pickGeometryOptions,
 } from './generate.ts';
 
-const fontPath = new URL('../../../renderer/fonts/caveat/caveat.ttf', import.meta.url);
+const caveat = await fullFontBytes('caveat');
 
 async function extract(pipeline?: 'raster' | 'geometry') {
-  const fontBuffer = readFileSync(fontPath).buffer as ArrayBuffer;
+  const fontBuffer = caveat.buffer;
   // No variant glyphs: they would dominate the runtime and add nothing here.
   const { features } = await parseFont(fontBuffer);
   return extractTegakiBundle({
@@ -61,10 +61,9 @@ describe('extractTegakiBundle', () => {
 });
 
 describe('extractTegakiBundle with extra font subsets', () => {
-  const amiriPath = new URL('../../../renderer/fonts/amiri/amiri.ttf', import.meta.url);
   // Split like Fontsource's subsets: both have "(", only the Latin one ")".
   const split = (async () => {
-    const amiri = readFileSync(amiriPath);
+    const amiri = await fullFontBytes('amiri');
     const latin = (await subsetFont(amiri, 'a()')).slice().buffer as ArrayBuffer;
     const arabic = (await subsetFont(amiri, '(ل')).slice().buffer as ArrayBuffer;
     const bundle = await extractTegakiBundle({
@@ -106,7 +105,7 @@ describe('extractTegakiBundle with extra font subsets', () => {
 describe('combineWeightBundles', () => {
   // The same file stands in for both weights: only the layout of the files matters here.
   const combined = (async () => {
-    const fontBuffer = readFileSync(fontPath).buffer as ArrayBuffer;
+    const fontBuffer = caveat.buffer;
     const { features } = await parseFont(fontBuffer);
     const face = (fontFileName: string) =>
       extractTegakiBundle({
@@ -148,7 +147,7 @@ describe('combineWeightBundles', () => {
   });
 
   test('a weight given twice is refused', async () => {
-    const fontBuffer = readFileSync(fontPath).buffer as ArrayBuffer;
+    const fontBuffer = caveat.buffer;
     const bundle = await extractTegakiBundle({
       fontBuffer,
       fontFileName: 'caveat.ttf',

@@ -32,6 +32,7 @@ async function runOne(spec: FontSpec): Promise<void> {
       ? ['--font-file', await cachedFontFile(spec.file)]
       : [spec.family];
   const args = ['--filter', 'tegaki-generator', 'start', 'generate', ...source, '--output', `../renderer/fonts/${spec.dir}`];
+  if (!spec.strokeFont && !spec.file) args.push('--woff2-fallback');
   if (spec.chars !== undefined) args.push('--chars', spec.chars);
   if (spec.hanLocale) args.push('--han-locale', spec.hanLocale);
 

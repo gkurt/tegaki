@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { fullFontBytes } from '../../tests/full-font.ts';
 import { parseFont } from '../commands/generate.ts';
 import { DEFAULT_CHARS } from '../constants.ts';
 import { buildGsubGraph, findFormExamples, glyphFormsOf } from './glyph-forms.ts';
 import { createHbShaper } from './hb-shaper.ts';
 
 const load = async (dir: string) => {
-  const buffer = readFileSync(new URL(`../../../renderer/fonts/${dir}/${dir}.ttf`, import.meta.url)).buffer as ArrayBuffer;
+  const buffer = (await fullFontBytes(dir)).buffer;
   const info = await parseFont(buffer);
   return { info, graph: buildGsubGraph(info.font), shaper: await createHbShaper(buffer, info.features) };
 };
