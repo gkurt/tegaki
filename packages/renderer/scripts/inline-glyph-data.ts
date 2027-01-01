@@ -1,7 +1,8 @@
 import type { TegakiGlyphData } from '../src/types.ts';
 
 type Stroke = TegakiGlyphData['s'][number];
-const pointScales = [100, 100, 100];
+const pointScale = 100;
+const pointScales = [pointScale, pointScale, pointScale];
 const nibScales = [1, 100, 100, 100, 100, 1000];
 
 type Packing = {
@@ -86,19 +87,30 @@ function orderStrokes<T extends { p: PackedRows; n?: PackedRows }>(
   return result;
 }
 
-const restoreSteps = `
-  for (const { p } of strokes) {
-    if (Array.isArray(p[0])) continue;
-    for (let i = 6; i < p.length; i++) {
-      if (i % 3 !== 2) p[i] += p[i - 3];
+// Reconstruct positions and steps in the same pass, without mutating the
+// packed array. The first x/y pair is absolute and the initial step is zero.
+const decodePoints = `
+  function points(data) {
+    if (!data.length || Array.isArray(data[0])) return data;
+    const result = new Array(data.length / 3);
+    let x = data[0], y = data[1], width = data[2], dx = 0, dy = 0;
+    result[0] = [x / ${pointScale}, y / ${pointScale}, width / ${pointScale}];
+    for (let i = 3; i < data.length; i += 3) {
+      dx += data[i];
+      dy += data[i + 1];
+      x += dx;
+      y += dy;
+      width += data[i + 2];
+      result[i / 3] = [x / ${pointScale}, y / ${pointScale}, width / ${pointScale}];
     }
+    return result;
   }`;
 
 // Each published bundle stays self-contained. Parse one JSON payload instead of
 // compiling thousands of array literals, and restore the public shape at import.
 const decoder = (secondDifferences: boolean) => `
 function decodeGlyphData(json) {
-  const [strokes, ...tables] = JSON.parse(json);${secondDifferences ? restoreSteps : ''}
+  const [strokes, ...tables] = JSON.parse(json);${secondDifferences ? decodePoints : ''}
   function rows(data, scales) {
     if (!data.length || Array.isArray(data[0])) return data;
     const previous = scales.map(() => 0);
@@ -113,10 +125,10 @@ function decodeGlyphData(json) {
     }
     return result;
   }
-  const pointScales = ${JSON.stringify(pointScales)};
+  ${secondDifferences ? '' : `const pointScales = ${JSON.stringify(pointScales)};`}
   const nibScales = ${JSON.stringify(nibScales)};
   for (const stroke of strokes) {
-    stroke.p = rows(stroke.p, pointScales);
+    stroke.p = ${secondDifferences ? 'points(stroke.p)' : 'rows(stroke.p, pointScales)'};
     if (stroke.n) stroke.n = rows(stroke.n, nibScales);
   }
   for (const table of tables) {
