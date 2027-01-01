@@ -1,7 +1,5 @@
-// Orchestrates `tegaki-generator generate` for every bundled font. The Latin
-// fonts use the generator's default ASCII set; the non-Latin fonts pass an
-// explicit `--chars` from `./charsets.ts` (see notes there for what's
-// included). Fonts not on Google Fonts (or not in the variant wanted) are
+// Orchestrates `tegaki-generator generate` for every bundled font.
+// Fonts not on Google Fonts (or not in the variant wanted) are
 // downloaded from their release into the generator's font cache and read with
 // `--font-file`; stroke fonts (single-line SVG fonts) are read with
 // `--stroke-font`, their strokes as they are. Run via `bun --filter tegaki generate-fonts`.
