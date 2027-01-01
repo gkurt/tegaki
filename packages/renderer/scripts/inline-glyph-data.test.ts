@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { FONTS } from './bundled-fonts.ts';
-import { inlineGlyphData } from './inline-glyph-data.ts';
+import { fontPacking, inlineGlyphData } from './inline-glyph-data.ts';
 
 function loadModule(source: string) {
   return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
@@ -58,13 +58,43 @@ test('restores signed point and nib deltas exactly, including across strokes and
   expect(decoded).toEqual(glyphData);
 });
 
+test('second differences predict x and y only and fall back to unmodified rows on overflow or precision loss', async () => {
+  const points = [
+    [
+      [1, 2, 3],
+      [3, 1, 5],
+      [6, -1, 4],
+      [8, -2, 6],
+    ],
+    [
+      [0, 0, 1],
+      [50_000_000_000_000, 1, 1],
+      [0, 2, 1],
+    ],
+    [
+      [1, 0, 0],
+      [1.2345, 1, 0],
+      [2, 2, 0],
+    ],
+  ];
+  const glyphData = { a: { w: 10, t: 1, s: points.map((p) => ({ p, d: 0, a: 1 })) } };
+  const source = inlineGlyphData(
+    `import glyphData from './glyphData.json' with { type: 'json' }; export default glyphData;`,
+    () => JSON.stringify(glyphData),
+    { secondDifferences: true },
+  );
+  expect(source).toContain('[100,200,300,200,-100,200,100,-100,-100,-100,100,200]');
+  expect(source).toContain(JSON.stringify(points[1]));
+  expect((await loadModule(source)).default).toEqual(glyphData);
+});
+
 for (const { dir } of FONTS) {
   test(`${dir} restores every glyph and variant without rounding`, async () => {
     const root = new URL(`../fonts/${dir}/`, import.meta.url);
     const names = ['glyphData', 'glyphDataById'].filter((name) => existsSync(new URL(`${name}.json`, root)));
     const imports = names.map((name) => `import ${name} from './${name}.json' with { type: 'json' };`);
     const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
-    const source = inlineGlyphData(`${imports.join('\n')} export { ${names.join(',')} };`, read);
+    const source = inlineGlyphData(`${imports.join('\n')} export { ${names.join(',')} };`, read, fontPacking[dir]);
     const decoded = await loadModule(source);
     for (const name of names) expect(decoded[name]).toEqual(JSON.parse(read(`${name}.json`)));
   });
