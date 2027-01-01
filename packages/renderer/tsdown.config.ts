@@ -1,10 +1,10 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MagicString from 'magic-string';
 import { defineConfig } from 'tsdown';
-import { inlineGlyphData } from './scripts/inline-glyph-data.ts';
+import { fontPacking, inlineGlyphData } from './scripts/inline-glyph-data.ts';
 
 const configDir = dirname(fileURLToPath(import.meta.url));
 const harfbuzzDist = dirname(createRequire(import.meta.url).resolve('harfbuzzjs'));
@@ -66,7 +66,7 @@ function fontBundlePlugin() {
         (_match: string, name: string, path: string) => `const ${name} = new URL('${path}', import.meta.url).href;`,
       );
 
-      result = inlineGlyphData(result, (path) => readFileSync(resolve(dirname(id), path), 'utf-8'));
+      result = inlineGlyphData(result, (path) => readFileSync(resolve(dirname(id), path), 'utf-8'), fontPacking[basename(dirname(id))]);
 
       if (result !== code) {
         return { code: result };
