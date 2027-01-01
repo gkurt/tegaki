@@ -46,6 +46,16 @@ bun checks         # Everything: lint + format + typecheck + tests
 
 Before opening a PR, make sure `bun checks` passes.
 
+## Font download sizes
+
+For changes to the renderer, generator or dependencies, open the **Font sizes** workflow summary on the PR. On same-repository PRs the workflow also updates a single comment. It compares the base commit with the proposed merge, including each minified module and its subset font files as separate downloads. On-demand fallback fonts have their own table. Size changes are informational.
+
+To reproduce locally, run `bun --filter tegaki build` in both checkouts. From the proposed checkout with Node 24.2+ and Bun on the path, run:
+
+```bash
+node scripts/font-sizes.mts ../base/packages/renderer/dist packages/renderer/dist
+```
+
 ## Code style
 
 - **Biome** handles linting and formatting (2-space indent, single quotes, 140-char line width). Configuration lives in [biome.jsonc](biome.jsonc). Husky + lint-staged run `biome check --write` on staged files, so formatting fixes are applied automatically on commit.
