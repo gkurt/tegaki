@@ -62,7 +62,7 @@ function fontBundlePlugin() {
       // Transform: import fontUrl from './X.ttf' with { type: 'url' }
       // →  const fontUrl = new URL('./X.ttf', import.meta.url).href
       result = result.replace(
-        /import\s+(\w+)\s+from\s+['"](\.\/[^'"]+\.(?:ttf|otf))['"]\s+with\s+\{[^}]*\}\s*;/g,
+        /import\s+(\w+)\s+from\s+['"](\.\/[^'"]+\.(?:ttf|otf|woff2))['"]\s+with\s+\{[^}]*\}\s*;/g,
         (_match: string, name: string, path: string) => `const ${name} = new URL('${path}', import.meta.url).href;`,
       );
 
@@ -73,7 +73,7 @@ function fontBundlePlugin() {
       }
     },
     writeBundle() {
-      // Copy the font files (.ttf; .otf for the stroke fonts' synthesized ones) next to built bundles so import.meta.url references resolve
+      // Copy shaping fonts and WOFF2 fallbacks alongside the modules that reference them.
       const fonts = [
         'caveat',
         'italianno',
@@ -94,7 +94,7 @@ function fontBundlePlugin() {
         const destDir = resolve(configDir, 'dist', 'fonts', font);
         mkdirSync(destDir, { recursive: true });
         for (const file of readdirSync(srcDir)) {
-          if (file.endsWith('.ttf') || file.endsWith('.otf')) {
+          if (/\.(?:ttf|otf|woff2)$/.test(file)) {
             copyFileSync(resolve(srcDir, file), resolve(destDir, file));
           }
         }

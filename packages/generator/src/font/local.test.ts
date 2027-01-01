@@ -1,14 +1,19 @@
-import { describe, expect, test } from 'bun:test';
-import { statSync } from 'node:fs';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import * as opentype from 'opentype.js';
+import { fullFontBytes } from '../../tests/full-font.ts';
 import { charsHash } from '../constants.ts';
 import { loadLocalFont } from './local.ts';
 
-// fileURLToPath, not `.pathname`: on Windows the pathname is `/S:/...`, which no file API opens.
-const caveatPath = fileURLToPath(new URL('../../../renderer/fonts/caveat/caveat.ttf', import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), 'tegaki-local-font-'));
+const caveatPath = join(dir, 'caveat.ttf');
+await Bun.write(caveatPath, await fullFontBytes('caveat'));
+afterAll(async () => {
+  await Bun.file(caveatPath).delete();
+  rmdirSync(dir);
+});
 
 describe('loadLocalFont', () => {
   test("a subset takes the font's own family and the Google kit naming (<family>-<chars hash>.ttf)", async () => {

@@ -60,9 +60,9 @@ Tegaki's font bundles (`tegaki/fonts/caveat`, `tegaki/fonts/italianno`, etc.) lo
 
 ## Webpack override for Remotion Studio
 
-Rendering with `remotion render` needs no setup, but **Remotion Studio's dev server serves the TTF URL incorrectly** because the bundled path escapes the studio's root (webpack emits `../../node_modules/tegaki/fonts/caveat/caveat.ttf`, which the SPA catch-all intercepts and returns HTML).
+Remotion Studio can return HTML in place of a font when webpack emits a path outside the studio’s root.
 
-The fix is to tell webpack to inline `.ttf` files as data URLs. Add a `remotion.config.ts` at the root of your Remotion project:
+The fix is to tell webpack to inline the primary and fallback fonts as data URLs. Add a `remotion.config.ts` at the root of your Remotion project:
 
 ```ts
 // remotion.config.ts
@@ -77,10 +77,10 @@ Config.overrideWebpackConfig((config) => {
         ...(config.module?.rules ?? []).filter((rule) => {
           if (typeof rule !== 'object' || !rule || !rule.test) return true;
           const test = rule.test;
-          return !(test instanceof RegExp && test.test('a.ttf'));
+          return !(test instanceof RegExp && (test.test('a.ttf') || test.test('a.otf') || test.test('a.woff2')));
         }),
         {
-          test: /\.ttf$/,
+          test: /\.(ttf|otf|woff2)$/,
           type: 'asset/inline',
         },
       ],
@@ -89,7 +89,7 @@ Config.overrideWebpackConfig((config) => {
 });
 ```
 
-This works in both the studio and in render/build mode. The bundled font is ~60–250 kB depending on the family, which is negligible for a video bundle.
+This works in both the studio and in render/build mode. Inlining includes the full fallback in the video bundle even when the text uses only the subset.
 
 ## Controlling timing
 

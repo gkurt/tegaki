@@ -115,8 +115,10 @@ If the pre-built font bundles don't work in your environment, or you want to loa
 
   const caveat = createBundle({
     family: 'Caveat',
-    fontUrl: 'https://cdn.jsdelivr.net/npm/tegaki/fonts/caveat/caveat.ttf',
-    glyphData: await fetch('https://cdn.jsdelivr.net/npm/tegaki/fonts/caveat/glyphData.json')
+    fontUrl: '/fonts/caveat/subset.ttf',
+    fullFamily: 'Caveat Full',
+    fullFontUrl: '/fonts/caveat/caveat.woff2',
+    glyphData: await fetch('/fonts/caveat/glyphData.json')
       .then(r => r.json()),
     unitsPerEm: 1000,
     ascender: 960,

@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { fullFontBytes } from '../../tests/full-font.ts';
 import { parseFont } from '../commands/generate.ts';
 import { enumerateVariantGlyphIds } from './enumerate-variants.ts';
 
-const load = async (dir: string) =>
-  (await parseFont(readFileSync(new URL(`../../../renderer/fonts/${dir}/${dir}.ttf`, import.meta.url)).buffer as ArrayBuffer)).font;
+const load = async (dir: string) => (await parseFont((await fullFontBytes(dir)).buffer)).font;
 
 describe('enumerateVariantGlyphIds letter', () => {
   test("a char's nominal glyph draws that char", async () => {

@@ -1,10 +1,12 @@
 /// <reference types="bun" />
 import { describe, expect, test } from 'bun:test';
+import { pathToFileURL } from 'node:url';
 import type { TegakiBundle } from 'tegaki';
+import caveatBundle from 'tegaki/fonts/caveat';
 import harfbuzzShaper from 'tegaki/shaper-harfbuzz';
 import { collectShapedGlyphs } from './shaped-glyphs.ts';
 
-const caveatUrl = new URL('../../../../renderer/fonts/caveat/caveat.ttf', import.meta.url).href;
+const caveatUrl = pathToFileURL(caveatBundle.fontUrl).href;
 
 /** The renderer's shaper for Caveat with its contextual alternates on. */
 async function caveatShaper() {

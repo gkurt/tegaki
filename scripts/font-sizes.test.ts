@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { sizeTable } from './font-sizes.mts';
+import { compressed, sizeTable } from './font-sizes.mts';
 
 test('reports per-font and total changes from bytes, including additions and removals', () => {
   const old = new Map([
@@ -22,4 +22,9 @@ test('shows byte-level differences and handles the first fallback font', () => {
   const b = new Map([['small', { br: 1025, gzip: 1023 }]]);
   expect(sizeTable(a, b)).toContain('+1 B (0.1%) | 1.0 | 1.0 | −1 B (-0.1%)');
   expect(sizeTable(new Map(), a)).not.toContain('Infinity');
+});
+
+test('counts an already compressed WOFF2 response once', () => {
+  const file = Buffer.from('wOF2test');
+  expect(compressed(file)).toEqual({ br: file.length, gzip: file.length });
 });

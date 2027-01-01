@@ -15,7 +15,9 @@ function add(a: Size, b: Size): Size {
   return { br: a.br + b.br, gzip: a.gzip + b.gzip };
 }
 
-function compressed(bytes: Buffer): Size {
+export function compressed(bytes: Buffer): Size {
+  // WOFF2 already uses Brotli internally. Count its on-disk size for both encodings.
+  if (bytes.toString('latin1', 0, 4) === 'wOF2') return { br: bytes.length, gzip: bytes.length };
   return {
     br: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
     gzip: gzipSync(bytes, { level: 6 }).length,
@@ -85,7 +87,7 @@ if (import.meta.main) {
   const after = await measure(current, cache);
   console.log(`## Font downloads
 
-Minified JavaScript and subset fonts, compressed separately. Sizes in KiB unless marked B. Brotli 11 and gzip 6.
+Minified JavaScript and subset fonts, compressed separately. Sizes in KiB unless marked B. Brotli 11 and gzip 6. WOFF2 files count at their stored size.
 
 ${sizeTable(before.initial, after.initial)}
 

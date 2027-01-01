@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import type { Point } from 'tegaki/internal';
+import { fullFontBytes } from '../../tests/full-font.ts';
 import { parseFont, processGlyphGeometry, processGlyphGeometryById } from '../commands/generate.ts';
 import { enumerateVariantGlyphIds } from '../font/enumerate-variants.ts';
 import { createHangulProvider } from '../stroke-order/hangul.ts';
@@ -12,7 +13,7 @@ import { DEFAULT_GEOMETRY_OPTIONS } from './types.ts';
 
 // Caveat is a cursive font: its letters are drawn as long continuous
 // trajectories, which is exactly where print-style references pull hardest.
-const caveat = await parseFont(readFileSync(new URL('../../../renderer/fonts/caveat/caveat.ttf', import.meta.url)).buffer as ArrayBuffer);
+const caveat = await parseFont((await fullFontBytes('caveat')).buffer);
 
 function line(x1: number, y1: number, x2: number, y2: number): { points: Point[] } {
   return { points: Array.from({ length: 9 }, (_, i) => ({ x: x1 + ((x2 - x1) * i) / 8, y: y1 + ((y2 - y1) * i) / 8 })) };
