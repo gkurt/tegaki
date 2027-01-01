@@ -48,7 +48,7 @@ function preserveUseClientPlugin() {
  *   `const fontUrl = new URL('./X.ttf', import.meta.url).href`
  *
  * - `import glyphData from './X.json' with { type: 'json' }` →
- *   inlined JSON object
+ *   shared strokes with delta-encoded coordinates, decoded once on import
  */
 function fontBundlePlugin() {
   return {
