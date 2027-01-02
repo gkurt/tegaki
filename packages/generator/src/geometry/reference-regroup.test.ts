@@ -6,6 +6,7 @@ import { parseFont, processGlyphGeometry, processGlyphGeometryById } from '../co
 import { enumerateVariantGlyphIds } from '../font/enumerate-variants.ts';
 import { createHangulProvider } from '../stroke-order/hangul.ts';
 import { createHersheyProvider, createHersheySimplexProvider } from '../stroke-order/hershey.ts';
+import { createLetterpathsCursiveProvider } from '../stroke-order/letterpaths.ts';
 import type { ReferenceGlyph } from '../stroke-order/types.ts';
 import { componentSlots, ligatureComponentEdges } from './ordering.ts';
 import { hasCanonicalStrokeOrder } from './pipeline.ts';
@@ -43,6 +44,19 @@ function distanceToPolyline(p: Point, points: Point[]): number {
 }
 
 describe('reference re-grouping on a cursive Latin font', () => {
+  test('a cursive reference cannot draw a shortcut from the entry stroke to the stem (#89)', async () => {
+    // Italianno r has the same failure as Dancing Script g. The old retrace
+    // connected (42, -125) to (126, -145) across the open space between them.
+    const font = await parseFont(
+      readFileSync(new URL('../../../renderer/fonts/italianno/italianno-29340492.ttf', import.meta.url)).buffer as ArrayBuffer,
+    );
+    const reference = (await createLetterpathsCursiveProvider().get('r'))!;
+    const result = processGlyphGeometry(font, 'r', DEFAULT_GEOMETRY_OPTIONS, undefined, [reference])!;
+    for (const stroke of result.strokesFontUnits) {
+      expect(distanceToPolyline({ x: 84, y: -135 }, stroke.points)).toBeGreaterThan(15);
+    }
+  });
+
   test("Caveat's one-stroke W is not cut into a print W's four strokes by retracing", () => {
     const r = processGlyphGeometry(caveat, 'W', DEFAULT_GEOMETRY_OPTIONS, undefined, [PRINT_W])!;
     expect(r.strokesFontUnits.length).toBe(1);
@@ -82,6 +96,25 @@ const nanum = await parseFont(
 );
 
 describe('reference re-grouping on a cursive Hangul font', () => {
+  test.each(['글', '골', '떨'])('%s recovers the jamo strokes without drawing shortcuts or extra strokes', async (char) => {
+    const reference = (await createHangulProvider().get(char))!;
+    const raw = processGlyphGeometry(nanum, char, { ...DEFAULT_GEOMETRY_OPTIONS, strokeOrder: 'heuristic' })!;
+    const result = processGlyphGeometry(nanum, char, DEFAULT_GEOMETRY_OPTIONS, undefined, [reference])!;
+    expect(result.strokeOrderRegrouped).toBe(true);
+    expect(result.strokesFontUnits).toHaveLength(reference.strokes.length);
+    // Splitting changes only the lifts, apart from a second simplification
+    // of the resampled curves. A bridge across 글's lower loop adds travel.
+    const travel = (glyph: typeof raw) => glyph.strokesFontUnits.reduce((sum, stroke) => sum + stroke.length, 0);
+    expect(Math.abs(travel(result) / travel(raw) - 1)).toBeLessThan(0.01);
+  });
+
+  test('메 keeps the link to the stem even when the endpoint disks cover most of its centerline', async () => {
+    const reference = (await createHangulProvider().get('메'))!;
+    const result = processGlyphGeometry(nanum, '메', DEFAULT_GEOMETRY_OPTIONS, undefined, [reference])!;
+    const distances = result.strokesFontUnits.map((s) => distanceToPolyline({ x: 450, y: -472 }, s.points));
+    expect(Math.min(...distances)).toBeLessThan(5);
+  });
+
   test("a retraced split gives way to a clean one: 갈's three joined strokes split into the template's six", async () => {
     const reference = (await createHangulProvider().get('갈'))!;
     const r = processGlyphGeometry(nanum, '갈', DEFAULT_GEOMETRY_OPTIONS, undefined, [reference])!;

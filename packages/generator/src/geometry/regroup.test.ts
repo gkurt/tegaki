@@ -137,6 +137,63 @@ describe('regroupStrokesByReference — merging', () => {
     expect(merged.points[merged.points.length - 1]!.y).toBe(600);
   });
 
+  test('a short hop across white space stays separate even when the reference is continuous (#89)', () => {
+    const pieces = [
+      stroke(
+        pts([
+          [0, 0],
+          [200, 0],
+        ]),
+      ),
+      stroke(
+        pts([
+          [270, 0],
+          [500, 0],
+        ]),
+      ),
+    ];
+    const refs = [
+      ref([
+        [0, 0],
+        [500, 0],
+      ]),
+    ];
+    expect(regroupStrokesByReference(pieces, refs, { ...OPTIONS, inkAt: () => true })?.merges).toBe(1);
+    const inkAt = ({ x }: Point) => x <= 220 || x >= 250;
+    expect(regroupStrokesByReference(pieces, refs, { ...OPTIONS, inkAt })).toBeNull();
+  });
+
+  test('a blocked shortcut can still retrace the same stem through ink (#89)', () => {
+    const pieces = [
+      stroke(
+        pts([
+          [0, 0],
+          [150, 0],
+        ]),
+      ),
+      stroke(
+        pts([
+          [200, 60],
+          [200, 0],
+          [400, 0],
+        ]),
+      ),
+    ];
+    const refs = [
+      ref([
+        [0, 0],
+        [200, 0],
+        [200, 60],
+        [200, 0],
+        [400, 0],
+      ]),
+    ];
+    const inkAt = ({ x, y }: Point) => y <= 20 || Math.abs(x - 200) <= 20;
+    const result = regroupStrokesByReference(pieces, refs, { ...OPTIONS, inkAt });
+    expect(result?.strokes).toHaveLength(1);
+    expect(result?.retraces).toBe(1);
+  });
+
   test('pieces with a large gap along the reference stay separate', () => {
     const a = stroke(
       pts(
