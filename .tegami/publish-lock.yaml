@@ -1,61 +1,53 @@
 core:changelogs:
-  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Smaller bundled fonts\n\nEleven bundled fonts now download fewer bytes under Brotli and gzip. They restore the same glyphs, stroke order, coordinates and timing on import. Existing imports and font files are unchanged.\n"
-    filename: lossless-stroke-packing.md
-    v: 0.0.0
-  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Reduce the download size of bundled fonts\n\nThe bundled fonts store differences between successive stroke points and nib stamps as integers. Each font restores the original coordinates on import. Existing imports and glyph data keep the same API.\n"
-    filename: delta-strokes.md
-    v: 0.0.0
-  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Smaller fallback font downloads\n\nThe ten bundled Google Fonts now use WOFF2 for their full fallback fonts. The primary fonts and glyph data are unchanged. If you link directly to a full `.ttf` file, use the bundle’s `fullFontUrl` instead. Custom asset rules should include `.woff2`.\n"
-    filename: woff2-fallbacks.md
+  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Keep handwriting strokes from crossing gaps in letters\n\nUpdated the bundled fonts to remove stray lines where nearby strokes were joined across open space. The generator now checks each connection against the font outline and can split continuous strokes to recover the intended pen order.\n\nIf you exported a custom font from Studio and see extra lines, including in Dancing Script’s lowercase `g` ([#89](https://github.com/gkurt/tegaki/issues/89)), export it again at [Tegaki Studio](https://tegaki.ink/studio/) and replace the old bundle. Updating the package alone leaves custom exports unchanged.\n"
+    filename: stroke-joins.md
     v: 0.0.0
 core:packages:
   - id: npm:@tegaki/root
     updated: true
-  - id: npm:@tegaki/example-e2e
+  - id: npm:@tegaki/example-next
     updated: true
-  - id: npm:@tegaki/example-vite
+  - id: npm:@tegaki/example-astro
+    updated: true
+  - id: npm:@tegaki/example-nuxt
+    updated: true
+  - id: npm:@tegaki/example-e2e
     updated: true
   - id: npm:@tegaki/example-vue
     updated: true
+  - id: npm:@tegaki/example-vite
+    updated: true
+  - id: npm:@tegaki/example-solid
+    updated: true
+  - id: npm:@tegaki/website
+    updated: true
+  - id: npm:@tegaki/example-editframe
+    updated: true
   - id: npm:@tegaki/example-svelte
+    updated: true
+  - id: npm:@tegaki/example-remotion
+    updated: true
+  - id: npm:tegaki-generator
     updated: true
   - id: npm:@tegaki/example-vanilla
     updated: true
   - changelogIds:
-      - lossless-stroke-packing.md
-      - delta-strokes.md
-      - woff2-fallbacks.md
+      - stroke-joins.md
     id: npm:tegaki
-    updated: true
-  - id: npm:tegaki-generator
-    updated: true
-  - id: npm:@tegaki/example-remotion
-    updated: true
-  - id: npm:@tegaki/example-nuxt
-    updated: true
-  - id: npm:@tegaki/website
-    updated: true
-  - id: npm:@tegaki/example-next
-    updated: true
-  - id: npm:@tegaki/example-astro
-    updated: true
-  - id: npm:@tegaki/example-editframe
-    updated: true
-  - id: npm:@tegaki/example-solid
     updated: true
 npm:packages:
   - id: npm:@tegaki/root
-  - id: npm:@tegaki/example-e2e
-  - id: npm:@tegaki/example-vite
-  - id: npm:@tegaki/example-vue
-  - id: npm:@tegaki/example-svelte
-  - id: npm:@tegaki/example-vanilla
-  - id: npm:tegaki
-  - id: npm:tegaki-generator
-  - id: npm:@tegaki/example-remotion
-  - id: npm:@tegaki/example-nuxt
-  - id: npm:@tegaki/website
   - id: npm:@tegaki/example-next
   - id: npm:@tegaki/example-astro
-  - id: npm:@tegaki/example-editframe
+  - id: npm:@tegaki/example-nuxt
+  - id: npm:@tegaki/example-e2e
+  - id: npm:@tegaki/example-vue
+  - id: npm:@tegaki/example-vite
   - id: npm:@tegaki/example-solid
+  - id: npm:@tegaki/website
+  - id: npm:@tegaki/example-editframe
+  - id: npm:@tegaki/example-svelte
+  - id: npm:@tegaki/example-remotion
+  - id: npm:tegaki-generator
+  - id: npm:@tegaki/example-vanilla
+  - id: npm:tegaki

@@ -1,3 +1,11 @@
+## tegaki@1.2.2
+
+### Keep handwriting strokes from crossing gaps in letters
+
+Updated the bundled fonts to remove stray lines where nearby strokes were joined across open space. The generator now checks each connection against the font outline and can split continuous strokes to recover the intended pen order.
+
+If you exported a custom font from Studio and see extra lines, including in Dancing Script’s lowercase `g` ([#89](https://github.com/gkurt/tegaki/issues/89)), export it again at [Tegaki Studio](https://tegaki.ink/studio/) and replace the old bundle. Updating the package alone leaves custom exports unchanged.
+
 ## tegaki@1.2.1
 
 ### Smaller bundled fonts
