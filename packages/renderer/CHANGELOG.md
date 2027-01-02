@@ -1,3 +1,11 @@
+## tegaki@1.2.3
+
+### Corrected handwriting paths in bundled fonts
+
+This patch ships the font fixes prepared for 1.2.2, which npm declined to publish. The updated bundles preserve gaps between strokes and improve pen order for joined handwriting. Font imports and glyph IDs stay the same.
+
+For custom exports affected by [#89](https://github.com/gkurt/tegaki/issues/89), including Dancing Script’s lowercase `g`, regenerate the bundle in [Tegaki Studio](https://tegaki.ink/studio/). Installing this update only replaces the bundled fonts.
+
 ## tegaki@1.2.2
 
 ### Keep handwriting strokes from crossing gaps in letters

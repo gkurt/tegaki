@@ -1,53 +1,53 @@
 core:changelogs:
-  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Keep handwriting strokes from crossing gaps in letters\n\nUpdated the bundled fonts to remove stray lines where nearby strokes were joined across open space. The generator now checks each connection against the font outline and can split continuous strokes to recover the intended pen order.\n\nIf you exported a custom font from Studio and see extra lines, including in Dancing Script’s lowercase `g` ([#89](https://github.com/gkurt/tegaki/issues/89)), export it again at [Tegaki Studio](https://tegaki.ink/studio/) and replace the old bundle. Updating the package alone leaves custom exports unchanged.\n"
-    filename: stroke-joins.md
+  - content: "---\npackages:\n  tegaki:\n    type: patch\n---\n\n## Corrected handwriting paths in bundled fonts\n\nThis patch ships the font fixes prepared for 1.2.2, which npm declined to publish. The updated bundles preserve gaps between strokes and improve pen order for joined handwriting. Font imports and glyph IDs stay the same.\n\nFor custom exports affected by [#89](https://github.com/gkurt/tegaki/issues/89), including Dancing Script’s lowercase `g`, regenerate the bundle in [Tegaki Studio](https://tegaki.ink/studio/). Installing this update only replaces the bundled fonts.\n"
+    filename: corrected-font-bundles.md
     v: 0.0.0
 core:packages:
   - id: npm:@tegaki/root
     updated: true
-  - id: npm:@tegaki/example-next
+  - id: npm:@tegaki/website
+    updated: true
+  - id: npm:@tegaki/example-e2e
+    updated: true
+  - changelogIds:
+      - corrected-font-bundles.md
+    id: npm:tegaki
+    updated: true
+  - id: npm:@tegaki/example-vanilla
     updated: true
   - id: npm:@tegaki/example-astro
     updated: true
-  - id: npm:@tegaki/example-nuxt
+  - id: npm:@tegaki/example-remotion
     updated: true
-  - id: npm:@tegaki/example-e2e
+  - id: npm:@tegaki/example-editframe
     updated: true
   - id: npm:@tegaki/example-vue
     updated: true
   - id: npm:@tegaki/example-vite
     updated: true
-  - id: npm:@tegaki/example-solid
-    updated: true
-  - id: npm:@tegaki/website
-    updated: true
-  - id: npm:@tegaki/example-editframe
+  - id: npm:tegaki-generator
     updated: true
   - id: npm:@tegaki/example-svelte
     updated: true
-  - id: npm:@tegaki/example-remotion
+  - id: npm:@tegaki/example-next
     updated: true
-  - id: npm:tegaki-generator
+  - id: npm:@tegaki/example-solid
     updated: true
-  - id: npm:@tegaki/example-vanilla
-    updated: true
-  - changelogIds:
-      - stroke-joins.md
-    id: npm:tegaki
+  - id: npm:@tegaki/example-nuxt
     updated: true
 npm:packages:
   - id: npm:@tegaki/root
-  - id: npm:@tegaki/example-next
-  - id: npm:@tegaki/example-astro
-  - id: npm:@tegaki/example-nuxt
+  - id: npm:@tegaki/website
   - id: npm:@tegaki/example-e2e
+  - id: npm:tegaki
+  - id: npm:@tegaki/example-vanilla
+  - id: npm:@tegaki/example-astro
+  - id: npm:@tegaki/example-remotion
+  - id: npm:@tegaki/example-editframe
   - id: npm:@tegaki/example-vue
   - id: npm:@tegaki/example-vite
-  - id: npm:@tegaki/example-solid
-  - id: npm:@tegaki/website
-  - id: npm:@tegaki/example-editframe
-  - id: npm:@tegaki/example-svelte
-  - id: npm:@tegaki/example-remotion
   - id: npm:tegaki-generator
-  - id: npm:@tegaki/example-vanilla
-  - id: npm:tegaki
+  - id: npm:@tegaki/example-svelte
+  - id: npm:@tegaki/example-next
+  - id: npm:@tegaki/example-solid
+  - id: npm:@tegaki/example-nuxt
