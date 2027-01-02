@@ -24,7 +24,7 @@ import { mergeSegmentFaces } from './face-merge.ts';
 import { straightSkeletonFaceAxes, straightSkeletonStrokeAxis } from './face-straight-skeleton.ts';
 import { extractInkRegion, regionScale, simplifyKeepingNibs } from './ink/extract.ts';
 import { carryNibs } from './ink/nib.ts';
-import { SegmentIndex } from './ink/spatial.ts';
+import { RegionIndex, SegmentIndex } from './ink/spatial.ts';
 import { extendUnpairedEnds, routeJunctionPaths } from './junction-routing.ts';
 import { findMarkStrokes, hasCombiningMarks } from './marks.ts';
 import { clampWidthsToBoundary, computeSegmentAxes } from './medial.ts';
@@ -708,6 +708,8 @@ export function runGeometryPipeline(
       // curvature as a jog and flattens it (Caveat d's bowl drew as a polygon
       // that stopped short of the stem).
       let outlineIndex: SegmentIndex | undefined;
+      let region: RegionIndex | undefined;
+      const inkAt = (p: Point) => (region ??= new RegionIndex(allContours, resolved.resampleSpacing)).contains(p);
       const simplifyRegrouped = (points: GeoStroke['points']) => {
         if (resolved.extraction !== 'ink-graph') return simplifyStroke(points, simplifyEps);
         if (points.length <= 2) return points;
@@ -745,6 +747,7 @@ export function runGeometryPipeline(
         const variantWarnings: string[] = [];
         if (!clean) {
           const proposal = regroupStrokesByReference(strokes, refPolylines, {
+            inkAt,
             spacing: resolved.resampleSpacing,
             minRunLength: resolved.resampleSpacing * 3,
             glyphDiag,

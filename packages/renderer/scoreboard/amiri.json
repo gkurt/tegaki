@@ -1,7 +1,7 @@
 {
   "family": "Amiri",
   "missing": ["'"],
-  "summary": {"glyphs":142,"geometryFailed":0,"geometryMean":0.002831,"geometryOver2":0,"geometryOver5":0,"rasterMean":0.027228,"withReference":68,"countsAgree":68,"dataset":62,"guided":6},
+  "summary": {"glyphs":142,"geometryFailed":0,"geometryMean":0.002831,"geometryOver2":0,"geometryOver5":0,"rasterMean":0.027228,"withReference":68,"countsAgree":68,"dataset":61,"guided":7},
   "glyphs": {
     "0": {"geometry":0.0004,"raster":0.0027,"strokes":1,"reference":1,"order":"dataset"},
     "1": {"geometry":0.0024,"raster":0.0044,"strokes":1,"reference":1,"order":"guided"},
@@ -81,7 +81,7 @@
     "M": {"geometry":0.0017,"raster":0.0089,"strokes":1,"reference":1,"order":"dataset"},
     "N": {"geometry":0.002,"raster":0.0168,"strokes":1,"reference":1,"order":"dataset"},
     "O": {"geometry":0.0001,"raster":0.0054,"strokes":1,"reference":1,"order":"dataset"},
-    "P": {"geometry":0.0011,"raster":0.0149,"strokes":2,"reference":2,"order":"dataset"},
+    "P": {"geometry":0.0011,"raster":0.0149,"strokes":2,"reference":2,"order":"guided"},
     "Q": {"geometry":0.0017,"raster":0.0105,"strokes":1,"reference":1,"order":"guided"},
     "R": {"geometry":0.0019,"raster":0.0105,"strokes":3,"reference":3,"order":"dataset"},
     "S": {"geometry":0.0007,"raster":0.0191,"strokes":1,"reference":1,"order":"dataset"},

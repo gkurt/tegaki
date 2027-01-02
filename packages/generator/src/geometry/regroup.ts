@@ -90,6 +90,8 @@ export const LIFT_RANK_PENALTY = 0.03;
 const RETRACE_COST_WEIGHT = 0.3;
 
 export interface RegroupOptions {
+  /** Test new connections against the source outline when available. */
+  inkAt?: (p: Point) => boolean;
   /** Densification spacing for edge labeling (≈ the pipeline's resample spacing). */
   spacing: number;
   /** Label runs shorter than this arc length are noise and merge into a neighbour. */
@@ -275,6 +277,29 @@ function joinTolerance(a: AxisPoint, b: AxisPoint, glyphDiag: number): number {
   return Math.max(2 * Math.max(a.width, b.width), glyphDiag * 0.05);
 }
 
+// Distance alone can bridge a counter or the space between parallel strokes
+// (Dancing Script g, #89). Check the interior of each new hop before ranking
+// it, so a longer retrace through real ink can still win.
+function canJoin(
+  a: AxisPoint,
+  b: AxisPoint,
+  length: number,
+  options: RegroupOptions,
+  reach = joinTolerance(a, b, options.glyphDiag),
+): boolean {
+  return length <= reach && followsInk(a, b, options, length);
+}
+
+function followsInk(a: AxisPoint, b: AxisPoint, options: RegroupOptions, length = dist(a, b)): boolean {
+  if (!options.inkAt || length === 0) return true;
+  const steps = Math.max(2, Math.ceil(length / (options.spacing / 2)));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (!options.inkAt({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) return false;
+  }
+  return true;
+}
+
 function appendDedup(dst: AxisPoint[], src: AxisPoint[]): void {
   for (const p of src) {
     const last = dst[dst.length - 1];
@@ -318,7 +343,7 @@ function absorbStubs(pieces: GeoStroke[], options: RegroupOptions): { pieces: Ge
           const hit = projectOntoPolyline(host.points, end);
           if (!hit) continue;
           const tol = joinTolerance(end, hit.q, options.glyphDiag);
-          if (hit.d > tol) continue;
+          if (!canJoin(end, hit.q, hit.d, options, tol)) continue;
           // Interior only: near the host's ends, plain/retrace chaining
           // already models the connection.
           if (lengthFromHeadToHit(host.points, hit.seg, hit.q) <= tol) continue;
@@ -771,6 +796,10 @@ function dedupOverlap(
 /** Share of a dropped point's width a kept pen may leave unpainted and still re-draw it (see spanCoverageGap). */
 const DEDUP_PAINT_SLACK = 0.25;
 
+function coversDisk(hit: PolylineHit, p: AxisPoint): boolean {
+  return hit.d + p.width / 2 <= hit.q.width / 2 + DEDUP_PAINT_SLACK * p.width;
+}
+
 function spanCoverageGap(span: AxisPoint[], keptSpans: AxisPoint[][], strict = false): 'far' | 'static' | null {
   if (span.length < 2 || polylineLength(span) <= 0) return null;
   let far = false;
@@ -792,7 +821,7 @@ function spanCoverageGap(span: AxisPoint[], keptSpans: AxisPoint[][], strict = f
       const hit = projectOntoPolyline(ks, p);
       if (!hit || hit.d > Math.max(p.width, hit.q.width)) continue;
       near = true;
-      if (hit.d + p.width / 2 > hit.q.width / 2 + DEDUP_PAINT_SLACK * p.width) continue;
+      if (!coversDisk(hit, p)) continue;
       const ha = ks[hit.seg]!;
       const hb = ks[hit.seg + 1]!;
       const segLen = dist(ha, hb);
@@ -904,7 +933,7 @@ function liftMisfits(
 }
 
 /**
- * Most of an extra's centerline, in pen widths, the chains may leave unpainted
+ * Most of an extra's length, in pen widths, the chains may leave unpainted
  * for it to be dropped as a duplicate. A length, not a share: a short link
  * whose two ends sit inside other strokes (Caveat P's stem-to-bowl join) is
  * mostly "covered" but still bridges a visible gap.
@@ -977,7 +1006,8 @@ function foldIndexed(
   let folded = 0;
   let dropped = 0;
 
-  // Whether the chains already paint an extra's ink, bar under half a pen width of it.
+  // As in spanCoverageGap, covering the centerline alone can leave the
+  // edges of a real link unpainted (Nanum Pen Script 메).
   const isCovered = (pts: AxisPoint[]) => {
     const samples = densify(pts, options.spacing);
     const step = polylineLength(pts) / Math.max(samples.length - 1, 1);
@@ -988,7 +1018,7 @@ function foldIndexed(
       if (
         !work.some((c) => {
           const hit = projectOntoPolyline(c.points, p);
-          return hit !== null && hit.d <= hit.q.width / 2;
+          return hit !== null && coversDisk(hit, p);
         })
       )
         uncovered += step;
@@ -1037,8 +1067,8 @@ function foldIndexed(
             }
           }
           for (const { kept, trimmed, gap } of joints) {
-            if (gap > reach) continue;
             const joint = chainHead ? kept[0]! : kept[kept.length - 1]!;
+            if (!canJoin(joint, ee, gap, options, reach)) continue;
             const out = outwardDirection(kept, chainHead, joint.width);
             const course = outwardDirection(kept, chainHead, FOLD_COURSE_WIDTHS * joint.width);
             if (angleDeg(out, course) > FOLD_END_HOOK_MAX_DEG) continue;
@@ -1095,6 +1125,12 @@ function foldIndexed(
         ha.seg < hb.seg || (ha.seg === hb.seg && dist(chain.points[ha.seg]!, ha.q) <= dist(chain.points[hb.seg]!, hb.q))
           ? [ha, hb, extra.points]
           : [hb, ha, [...extra.points].reverse()];
+      // The splice skips the projections, so check the two actual new edges.
+      if (
+        !followsInk(chain.points[first.seg]!, run[0]!, options) ||
+        !followsInk(run[run.length - 1]!, chain.points[second.seg + 1]!, options)
+      )
+        continue;
       if (DEBUG)
         console.log(
           `[fold] splice: extra (${a.x.toFixed(0)},${a.y.toFixed(0)})-(${b.x.toFixed(0)},${b.y.toFixed(0)}) into chain ${c}, section ${section.toFixed(0)}`,
@@ -1177,7 +1213,7 @@ function findJoin(
   current: AxisPoint[],
   cand: AxisPoint[],
   corridors: GeoStroke[],
-  glyphDiag: number,
+  options: RegroupOptions,
   allowVia: boolean,
 ): { cost: number; join: Join } | null {
   const tail = current[current.length - 1]!;
@@ -1185,7 +1221,7 @@ function findJoin(
   let bestCost = Infinity;
   let bestJoin: Join | null = null;
   const hop = dist(tail, head);
-  if (hop <= joinTolerance(tail, head, glyphDiag)) {
+  if (canJoin(tail, head, hop, options)) {
     bestCost = hop;
     bestJoin = { kind: 'plain' };
   } else {
@@ -1199,7 +1235,7 @@ function findJoin(
       if (hit) meetings.push({ d: hit.d, qa: hit.q, segA: hit.seg, qb: cand[vj]!, segB: Math.min(vj, cand.length - 2) });
     }
     for (const pair of meetings) {
-      if (pair.d > joinTolerance(pair.qa, pair.qb, glyphDiag)) continue;
+      if (!canJoin(pair.qa, pair.qb, pair.d, options)) continue;
       const cost = pair.d + 0.5 * (lengthFromHitToTail(current, pair.segA, pair.qa) + lengthFromHeadToHit(cand, pair.segB, pair.qb));
       if (cost < bestCost) {
         bestCost = cost;
@@ -1211,9 +1247,9 @@ function findJoin(
         const corridor = via.points;
         if (corridor.length < 2 || corridor === current || corridor === cand) continue;
         const entry = projectOntoPolyline(corridor, tail);
-        if (!entry || entry.d > joinTolerance(tail, entry.q, glyphDiag)) continue;
+        if (!entry || !canJoin(tail, entry.q, entry.d, options)) continue;
         const exitPair = nearestPolylinePair(corridor, cand);
-        if (!exitPair || exitPair.d > joinTolerance(exitPair.qa, exitPair.qb, glyphDiag)) continue;
+        if (!exitPair || !canJoin(exitPair.qa, exitPair.qb, exitPair.d, options)) continue;
         const walk = Math.abs(
           lengthFromHeadToHit(corridor, entry.seg, entry.q) - lengthFromHeadToHit(corridor, exitPair.segA, exitPair.qa),
         );
@@ -1241,14 +1277,14 @@ const INFEASIBLE = 1e9;
  * approximation is exact precisely for the good orders — the ones whose
  * joins stay local. Returns null when the group is trivial or too large.
  */
-function orderGlobally(infos: PieceInfo[], corridors: GeoStroke[], glyphDiag: number, allowVia: boolean): PieceInfo[] | null {
+function orderGlobally(infos: PieceInfo[], corridors: GeoStroke[], options: RegroupOptions, allowVia: boolean): PieceInfo[] | null {
   const n = infos.length;
   if (n < 2 || n > GLOBAL_DP_MAX) return null;
   const cost: number[][] = infos.map(() => new Array(n).fill(INFEASIBLE));
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      const found = findJoin(infos[i]!.piece.points, infos[j]!.piece.points, corridors, glyphDiag, allowVia);
+      const found = findJoin(infos[i]!.piece.points, infos[j]!.piece.points, corridors, options, allowVia);
       if (found) cost[i]![j] = found.cost;
     }
   }
@@ -1392,7 +1428,7 @@ function chainPieces(
   for (const [label, infos] of groups) {
     let pending = [...infos].sort((a, b) => a.tMean - b.tMean);
     if (strategy === 'global') {
-      const ordered = orderGlobally(pending, pieces, options.glyphDiag, allowVia);
+      const ordered = orderGlobally(pending, pieces, options, allowVia);
       if (ordered) pending = ordered;
     }
     let current: GeoStroke | null = null;
@@ -1414,7 +1450,7 @@ function chainPieces(
       let bestJoin: Join | null = null;
       let bestCost = Infinity;
       for (let i = 0; i < scan; i++) {
-        const found = findJoin(current.points, pending[i]!.piece.points, pieces, options.glyphDiag, allowVia);
+        const found = findJoin(current.points, pending[i]!.piece.points, pieces, options, allowVia);
         if (found && found.cost < bestCost) {
           bestCost = found.cost;
           bestIdx = i;
@@ -1468,7 +1504,7 @@ function chainPieces(
           [rev, target.stroke.points],
         ];
         for (const [a, b] of arrangements) {
-          const found = findJoin(a, b, pieces, options.glyphDiag, allowVia);
+          const found = findJoin(a, b, pieces, options, allowVia);
           if (found && (!best || found.cost < best.cost)) best = { target, a, b, join: found.join, cost: found.cost };
         }
       }
@@ -1484,6 +1520,48 @@ function chainPieces(
   return { strokes: [...out, ...chains.map((c) => c.stroke)], merges, retraces, filled };
 }
 
+// A reference label can change halfway through a continuous stroke just
+// because a nearby stroke is closer. Try keeping only the seams needed for
+// the reference count, without moving, omitting or retracing any ink.
+function splitOnly(original: GeoStroke[], groups: GeoStroke[][], references: Point[][], options: RegroupOptions): RegroupResult | null {
+  const seams = groups.reduce((n, group) => n + group.length - 1, 0);
+  const needed = references.length - groups.length;
+  // Each step compares every remaining seam. Bound the number of full
+  // assignments for complex glyphs and hand-drawn reference sets.
+  if (needed <= 0 || needed > seams || seams * needed > 128) return null;
+  let splits = 0;
+  const runs = [...groups];
+  const combine = (run: GeoStroke[]): GeoStroke =>
+    run.length === 1 ? run[0]! : { ...run[0]!, points: run.flatMap((s, i) => (i === 0 ? s.points : s.points.slice(1))) };
+  // Start with the untouched paths (in particular, closed loops keep
+  // their entry freedom). Each round takes the cut whose whole assignment
+  // to the reference is cheapest. Only the final assignment must pass.
+  let strokes = original;
+  while (strokes.length < references.length) {
+    let best: { index: number; cut: number; cost: number; candidate: GeoStroke[] } | undefined;
+    for (const [index, run] of runs.entries()) {
+      for (let cut = 1; cut < run.length; cut++) {
+        const candidate = strokes.slice();
+        candidate.splice(index, 1, combine(run.slice(0, cut)), combine(run.slice(cut)));
+        const match = matchStrokes(
+          candidate.map((s) => s.points),
+          references,
+          options.glyphDiag,
+          candidate.map((s) => s.isLoop),
+        );
+        if (!best || match.meanCost < best.cost) best = { index, cut, cost: match.meanCost, candidate };
+      }
+    }
+    if (!best || (best.candidate.length === references.length && best.cost > options.maxMeanCost)) return null;
+    const { index, cut } = best;
+    const run = runs[index]!;
+    if (groups.includes(run)) splits++; // Count a source only on its first cut.
+    runs.splice(index, 1, run.slice(0, cut), run.slice(cut));
+    strokes = best.candidate;
+  }
+  return { strokes, splits, merges: 0, retraces: 0, pruned: 0, extras: 0 };
+}
+
 /**
  * Re-group assembled strokes to the reference's segmentation: split strokes
  * at reference-label seams, then chain same-reference pieces. Both chain
@@ -1497,13 +1575,9 @@ export function regroupStrokesByReference(strokes: GeoStroke[], references: Poin
   if (refs.every((r) => r === null)) return null;
 
   // SPLIT phase (strategy-independent).
-  let splits = 0;
-  const pieces: GeoStroke[] = [];
-  for (const stroke of strokes) {
-    const parts = splitStroke(stroke, refs, options);
-    if (parts.length > 1) splits++;
-    pieces.push(...parts);
-  }
+  const groups = strokes.map((stroke) => splitStroke(stroke, refs, options));
+  const splits = groups.filter((group) => group.length > 1).length;
+  const pieces = groups.flat();
 
   // MERGE phase, once per (piece set × strategy × via) combination; the
   // re-match against the reference picks the winner. Piece sets are the raw
@@ -1658,6 +1732,13 @@ export function regroupStrokesByReference(strokes: GeoStroke[], references: Poin
   // and the caller keeps the extracted strokes.
   const best = (scored[0]!.adoptable && !acceptable(scored[0]!) && scored.find(acceptable)) || scored[0]!;
 
+  // With a standardized order, try fewer seams before falling back to
+  // guided order or appending extras. A stylistic reference (Latin) must
+  // not cut the font's own strokes just to meet its count.
+  if (options.retracedSplits !== 'reject' && (!acceptable(best) || best.extras > 0)) {
+    const split = splitOnly(strokes, groups, references, options);
+    if (split) return split;
+  }
   if (splits === 0 && best.merges === 0 && best.pruned === 0 && best.filled === 0 && best.extras === 0) return null;
   return { strokes: best.strokes, splits, merges: best.merges, retraces: best.retraces, pruned: best.pruned, extras: best.extras };
 }
